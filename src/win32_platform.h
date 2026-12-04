@@ -428,6 +428,11 @@ typedef struct _GLFWwindowWin32
 
     // The last received cursor position, regardless of source
     int                 lastCursorPosX, lastCursorPosY;
+    // Absolute raw input has its own baseline, unaffected by cursor warps
+    GLFWbool            rawCursorPosValid;
+    HANDLE              rawCursorDevice;
+    int                 lastRawCursorPosX, lastRawCursorPosY;
+    USHORT              rawCursorPosFlags;
     // The last received high surrogate when decoding pairs of UTF-16 messages
     WCHAR               highSurrogate;
 } _GLFWwindowWin32;

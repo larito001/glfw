@@ -273,6 +273,8 @@ static void enableRawMouseMotion(_GLFWwindow* window)
 {
     const RAWINPUTDEVICE rid = { 0x01, 0x02, 0, window->win32.handle };
 
+    window->win32.rawCursorPosValid = GLFW_FALSE;
+
     if (!RegisterRawInputDevices(&rid, 1, sizeof(rid)))
     {
         _glfwInputErrorWin32(GLFW_PLATFORM_ERROR,
@@ -961,21 +963,45 @@ static LRESULT CALLBACK windowProc(HWND hWnd, UINT uMsg,
                 pos.y += (int) ((data->data.mouse.lLastY / 65535.f) * height);
                 ScreenToClient(window->win32.handle, &pos);
 
-                dx = pos.x - window->win32.lastCursorPosX;
-                dy = pos.y - window->win32.lastCursorPosY;
+                // Remote input may first report the position from before the
+                // cursor was centered.  Treat it as a baseline, not motion.
+                // Subsequent absolute samples must not use lastCursorPos,
+                // which is overwritten every time the OS cursor is warped.
+                if (window->win32.rawCursorPosValid &&
+                    window->win32.rawCursorDevice == data->header.hDevice &&
+                    window->win32.rawCursorPosFlags ==
+                        (data->data.mouse.usFlags & MOUSE_VIRTUAL_DESKTOP))
+                {
+                    dx = pos.x - window->win32.lastRawCursorPosX;
+                    dy = pos.y - window->win32.lastRawCursorPosY;
+                }
+                else
+                    dx = dy = 0;
+
+                window->win32.rawCursorPosValid = GLFW_TRUE;
+                window->win32.rawCursorDevice = data->header.hDevice;
+                window->win32.rawCursorPosFlags =
+                    data->data.mouse.usFlags & MOUSE_VIRTUAL_DESKTOP;
+                window->win32.lastRawCursorPosX = pos.x;
+                window->win32.lastRawCursorPosY = pos.y;
+                window->win32.lastCursorPosX = pos.x;
+                window->win32.lastCursorPosY = pos.y;
             }
             else
             {
                 dx = data->data.mouse.lLastX;
                 dy = data->data.mouse.lLastY;
+                // Rebase after relative motion, but not button-only packets.
+                if (dx || dy)
+                    window->win32.rawCursorPosValid = GLFW_FALSE;
+                window->win32.lastCursorPosX += dx;
+                window->win32.lastCursorPosY += dy;
             }
 
             _glfwInputCursorPos(window,
                                 window->virtualCursorPosX + dx,
                                 window->virtualCursorPosY + dy);
 
-            window->win32.lastCursorPosX += dx;
-            window->win32.lastCursorPosY += dy;
             break;
         }
 

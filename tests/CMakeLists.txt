@@ -29,6 +29,13 @@ add_executable(monitors monitors.c ${GETOPT} ${GLAD_GL})
 add_executable(reopen reopen.c ${GLAD_GL})
 add_executable(cursor cursor.c ${GLAD_GL})
 
+if (GLFW_BUILD_WIN32 AND NOT GLFW_BUILD_SHARED_LIBRARY)
+    add_executable(win32_raw_input win32_raw_input.c)
+    target_compile_definitions(win32_raw_input PRIVATE _GLFW_WIN32)
+    set_target_properties(win32_raw_input PROPERTIES
+                          C_STANDARD 99 FOLDER "GLFW3/Tests")
+endif()
+
 add_executable(empty WIN32 MACOSX_BUNDLE empty.c ${TINYCTHREAD} ${GLAD_GL})
 add_executable(gamma WIN32 MACOSX_BUNDLE gamma.c ${GLAD_GL})
 add_executable(icon WIN32 MACOSX_BUNDLE icon.c ${GLAD_GL})
