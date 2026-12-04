@@ -108,7 +108,12 @@ static void updateCursorMode(_GLFWwindow* window)
         _glfwGetCursorPosCocoa(window,
                                &_glfw.ns.restoreCursorPosX,
                                &_glfw.ns.restoreCursorPosY);
-        _glfwCenterCursorInContentArea(window);
+        // Cocoa supplies relative motion without recentering a disabled cursor.
+        // Keep an in-content cursor in place: a warp here can be reported after
+        // a queued drag event, applying cursorWarpDelta to the wrong event and
+        // causing two opposite jumps (https://github.com/glfw/glfw/issues/2523).
+        if (!cursorInContentArea(window))
+            _glfwCenterCursorInContentArea(window);
         CGAssociateMouseAndMouseCursorPosition(false);
     }
     else if (_glfw.ns.disabledCursorWindow == window)
